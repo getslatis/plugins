@@ -1,0 +1,27 @@
+#!/bin/sh
+# The slatis CLI's hook named $1, with Claude Code's input on stdin, wherever
+# the CLI is installed: a hook's PATH may not hold it. Without a CLI that
+# answers, the session is told to install it, and the guard refuses any
+# command that names slatis, since it cannot read one.
+input=$(cat)
+for cli in slatis "${SLATIS_INSTALL_DIR:-$HOME/.local/bin}/slatis" /opt/homebrew/bin/slatis /usr/local/bin/slatis /home/linuxbrew/.linuxbrew/bin/slatis; do
+	if command -v "$cli" >/dev/null 2>&1; then
+		if out=$(printf '%s' "$input" | "$cli" hook "$1" 2>/dev/null); then
+			[ -n "$out" ] && printf '%s\n' "$out"
+			exit 0
+		fi
+		break
+	fi
+done
+case $1 in
+session-start)
+	echo 'The Slatis plugin needs the slatis CLI, as new as the plugin: curl -fsSL https://slatis.com/install.sh | sh, or brew upgrade getslatis/tap/slatis'
+	;;
+pre-tool-use)
+	case $input in
+	*slatis*)
+		echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The Slatis plugin cannot run a slatis CLI that reads this command, so a command that names slatis does not run. Install or update the CLI: curl -fsSL https://slatis.com/install.sh | sh"}}'
+		;;
+	esac
+	;;
+esac

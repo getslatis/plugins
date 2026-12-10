@@ -1,0 +1,6 @@
+{
+  "name": "getslatis",
+  "owner": { "name": "Slatis", "url": "https://slatis.com" },
+  "description": "The Slatis plugin for Claude Code, at the version of the slatis CLI",
+  "plugins": [{ "name": "slatis", "source": "./plugins/claude-code" }]
+}

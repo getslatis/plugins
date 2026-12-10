@@ -1,0 +1,5 @@
+{
+  "name": "getslatis",
+  "interface": { "displayName": "Slatis" },
+  "plugins": [{ "name": "slatis", "source": { "source": "local", "path": "./plugins/codex" } }]
+}

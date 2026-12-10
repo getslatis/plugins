@@ -1,0 +1,8 @@
+[
+  {
+    "name": "slatis-activity",
+    "command": "slatis activity --follow",
+    "description": "What lands on Slatis in this repository, and what comes to wait on you there, as it lands",
+    "when": "on-skill-invoke:slatis:checkout"
+  }
+]
