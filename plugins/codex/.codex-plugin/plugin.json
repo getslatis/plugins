@@ -1,6 +1,6 @@
 {
   "name": "slatis",
-  "version": "2026.12.19.141512",
+  "version": "2026.12.19.143442",
   "description": "Do a Slatis station's work from Codex where the organization holds no model key: write a Change's Spec, a proposal, its checks, or a repository's extraction.",
   "author": {
     "name": "Slatis",
