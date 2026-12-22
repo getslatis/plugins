@@ -1,6 +1,6 @@
 {
   "name": "slatis",
-  "version": "2026.12.22.033021",
+  "version": "2026.12.22.035104",
   "description": "Build Slatis Changes from Claude Code: take a Change, push its Attempts, hear its verdict and read its evidence. Every act that bears authority stays the person's, approved in place.",
   "author": {
     "name": "Slatis",
