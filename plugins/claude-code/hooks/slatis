@@ -1,8 +1,11 @@
 #!/bin/sh
 # The slatis CLI's hook named $1, with Claude Code's input on stdin, wherever
 # the CLI is installed: a hook's PATH may not hold it. Without a CLI that
-# answers, the session is told to install it, and the guard refuses any
-# command that names slatis, since it cannot read one.
+# answers, the session offers to install it, and the guard, which cannot read a
+# command as a shell does, refuses any that names slatis but those of a few
+# plain forms (runs).
+install='curl -fsSL https://slatis.com/install.sh | sh'
+upgrade='brew upgrade getslatis/tap/slatis'
 input=$(cat)
 for cli in slatis "${SLATIS_INSTALL_DIR:-$HOME/.local/bin}/slatis" /opt/homebrew/bin/slatis /usr/local/bin/slatis /home/linuxbrew/.linuxbrew/bin/slatis; do
 	if command -v "$cli" >/dev/null 2>&1; then
@@ -13,15 +16,53 @@ for cli in slatis "${SLATIS_INSTALL_DIR:-$HOME/.local/bin}/slatis" /opt/homebrew
 		break
 	fi
 done
+
+# names says whether the command in $1, a JSON string from its first character on, names
+# slatis once a shell joined its lines and took its quotes and backslashes away, in any
+# case, as a Mac's disk reads it. A $'…' that writes a character by its number names it too,
+# since this does not count them. What a shell puts together out of variables, or a script, is
+# S-407's limit. A sed or a grep that fails names it.
+names() {
+	printf '%s\n' "$1" | LC_ALL=C grep -Eq "\\\$'([^'\\\\]|\\\\[^\\\\]|\\\\\\\\[^0-7xuUc])*\\\\\\\\[0-7xuUc]"
+	[ $? = 1 ] || return 0
+	said=$(printf '%s\n' "$1" | LC_ALL=C sed -e 's/\\\\\\n//g' -e "s/\\\$'//g" -e 's/\$\\"//g' -e 's/\\\\//g' -e 's/\\"//g' -e 's/".*//' -e "s/['\\]//g" -e 's/ſ/s/g') || return 0
+	case $said in *[Ss][Ll][Aa][Tt][Ii][Ss]*) return 0 ;; esac
+	return 1
+}
+
+# runs says whether the same command, though it names slatis, is one that cannot run it:
+# the install line itself, Homebrew's upgrade of it, what agents read of the site, the lines that install the plugin,
+# or programs that execute nothing, of plain words joined by && alone, outside the folders
+# that hold the person's credential. No quote, backslash or line break is a plain word.
+runs() {
+	command=${1%%\"*} word='[A-Za-z0-9._/=~:@-]+'
+	case $command in "$install" | "$upgrade" | 'curl -fsSL https://slatis.com/llms.txt') return 0 ;; esac
+	form="(cat|cd|command -v|du|file|grep|head|ls|mkdir|pwd|stat|tail|test|touch|wc|which|git( -C $word)? (branch|diff|log|show|status))( $word)*|git clone( [A-Za-z0-9._/=~:@]$word)+"
+	form="$form|claude plugin marketplace add getslatis/plugins|claude plugin install slatis@getslatis|codex plugin marketplace add getslatis/plugins|codex plugin add slatis@getslatis"
+	printf '%s\n' "$command" | LC_ALL=C grep -Eqx "($form)( && ($form))*" || return 1
+	printf '%s\n' "$command" | LC_ALL=C grep -Eqi '\.config|library|login\.j'
+	[ $? = 1 ]
+}
+
 case $1 in
 session-start)
-	echo 'The Slatis plugin needs the slatis CLI, as new as the plugin: curl -fsSL https://slatis.com/install.sh | sh, or brew upgrade getslatis/tap/slatis'
+	echo '{"systemMessage":"The Slatis plugin found no slatis CLI that answers on this machine. To set Slatis up, type /slatis:setup, or ask for it.","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"The Slatis plugin found no slatis CLI that answers: it is not installed, or is older than the plugin. If the person wants Slatis, use the setup skill (/slatis:setup), which installs it and goes on from there. Where Homebrew installed an old one, the line is '"$upgrade"', alone."}}'
 	;;
 pre-tool-use)
-	case $input in
-	*slatis*)
-		echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The Slatis plugin cannot run a slatis CLI that reads this command, so a command that names slatis does not run. Install or update the CLI: curl -fsSL https://slatis.com/install.sh | sh"}}'
-		;;
+	# A quote inside a JSON string is escaped, so "command": is a key and nothing else: the
+	# command, where there is one alone, written as Claude Code writes it.
+	case $(printf '%s' "$input" | tr -d ' \t\r\n') in
+	*'"command":'*'"command":'*) ;;
+	*) case $input in
+		*'"command":"'*)
+			command=${input#*'"command":"'}
+			if ! names "$command" || runs "$command"; then exit 0; fi
+			;;
+		*slatis*) ;;
+		*) exit 0 ;;
+		esac ;;
 	esac
+	echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The Slatis plugin found no slatis CLI that reads this command, and it names slatis, so it does not run. To install or update the CLI, run this line alone, as it is: '"$install"', or, where Homebrew installed it, '"$upgrade"'. Then the setup skill goes on from there. What only shares a line with a folder of that name runs on a line of its own."}}'
 	;;
 esac
+exit 0
