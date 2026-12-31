@@ -1,6 +1,6 @@
 {
   "name": "slatis",
-  "version": "2026.12.31.173700",
+  "version": "2026.12.31.190923",
   "description": "Set Slatis up and build its Changes from Claude Code: install the CLI and bring a repository in, take a Change, push its Attempts, hear its verdict and read its evidence. Every act that bears authority stays the person's, approved in place.",
   "author": {
     "name": "Slatis",
